@@ -172,7 +172,7 @@ El token pertenece al túnel, no a la PC: en la PC de la presentación solo hace
 |---|---|---|
 | `n8n necesita Node.js 24 o superior` | Versión de Node vieja | Instalar Node 24 LTS |
 | `npm run probar` → `sin respuesta (ECONNREFUSED)` | n8n no está corriendo | `npm start` en otra terminal |
-| `npm run probar` → `404` | Flujos no importados o inactivos | `npm run setup` y reiniciar n8n |
+| `npm run probar` → `404` | Flujos no importados o inactivos (recién iniciado, n8n tarda unos segundos en registrarlos; la prueba reintenta 20 s) | `npm run setup` y reiniciar n8n |
 | `npm run probar` → `403` en todos | La clave del `.env` cambió y n8n tiene otra | `npm run setup` (reimporta la credencial) |
 | El correo no llega y la ejecución falla con `Invalid login` / `535` | Se usó la contraseña normal de Gmail, o la de aplicación está mal copiada | Generar otra en https://myaccount.google.com/apppasswords y repetir `npm run setup` |
 | El correo no llega pero la ejecución terminó bien | Filtro de spam | Revisar spam y marcar "No es spam" |

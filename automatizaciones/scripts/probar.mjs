@@ -15,7 +15,17 @@ if (!secreto) {
   process.exit(1);
 }
 
-const enviar = async (evento, datos, clave = secreto) => {
+// Recién iniciado, n8n responde antes de terminar de registrar los webhooks (404 durante unos segundos)
+const enviar = async (evento, datos, clave = secreto, intentos = 10) => {
+  const estado = await enviarUnaVez(evento, datos, clave);
+  if (estado === 404 && intentos > 1) {
+    await new Promise((resolver) => setTimeout(resolver, 2000));
+    return enviar(evento, datos, clave, intentos - 1);
+  }
+  return estado;
+};
+
+const enviarUnaVez = async (evento, datos, clave) => {
   try {
     const res = await fetch(`${cfg.urlWebhooks}/${evento}`, {
       method: 'POST',
