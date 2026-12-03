@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import app from '../src/app.js';
 
 describe('Pruebas de Integración de Endpoints y Seguridad (Supertest + Jest - Clase 8)', () => {
-  const JWT_SECRET = process.env.JWT_SECRET || 'secreto_default';
+  const JWT_SECRET = process.env.JWT_SECRET;
 
   // Generar tokens de prueba
   const tokenVendedor = jwt.sign(
@@ -185,6 +185,62 @@ describe('Pruebas de Integración de Endpoints y Seguridad (Supertest + Jest - C
       expect(camposConError).toContain('nombre');
       expect(camposConError).toContain('telefono');
       expect(camposConError).toContain('vehiculoId');
+    });
+  });
+
+  describe('6. Tareas de seguimiento (RBAC y validación)', () => {
+    it('GET /tareas sin token debe responder 401', async () => {
+      const res = await request(app).get('/tareas');
+      expect(res.status).toBe(401);
+    });
+
+    it('GET /tareas con perfil FACTURADOR debe responder 403', async () => {
+      const res = await request(app).get('/tareas').set('Authorization', `Bearer ${tokenFacturador}`);
+      expect(res.status).toBe(403);
+    });
+
+    it('POST /tareas sin descripción ni fecha debe responder 400', async () => {
+      const res = await request(app)
+        .post('/tareas')
+        .set('Authorization', `Bearer ${tokenVendedor}`)
+        .send({ descripcion: 'x' });
+
+      expect(res.status).toBe(400);
+      const campos = res.body.detalles.map((d) => d.campo);
+      expect(campos).toEqual(expect.arrayContaining(['descripcion', 'fechaVencimiento']));
+    });
+
+    it('PATCH /tareas/:id/estado con estado inválido debe responder 400', async () => {
+      const res = await request(app)
+        .patch('/tareas/1/estado')
+        .set('Authorization', `Bearer ${tokenVendedor}`)
+        .send({ estado: 'ARCHIVADA' });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe('7. Cabeceras de seguridad y documentación', () => {
+    it('helmet agrega cabeceras de seguridad y oculta X-Powered-By', async () => {
+      const res = await request(app).get('/health');
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['content-security-policy']).toBeDefined();
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+
+    it('un token firmado con el antiguo secreto de respaldo es rechazado', async () => {
+      const tokenFalso = jwt.sign({ id: 1, perfiles: ['ADMIN'] }, 'secreto_default');
+      const res = await request(app).get('/clientes').set('Authorization', `Bearer ${tokenFalso}`);
+      expect(res.status).toBe(403);
+    });
+
+    it('GET /api-docs.json expone la especificación OpenAPI', async () => {
+      const res = await request(app).get('/api-docs.json');
+      expect(res.status).toBe(200);
+      expect(res.body.openapi).toMatch(/^3./);
+      expect(Object.keys(res.body.paths)).toEqual(
+        expect.arrayContaining(['/auth/login', '/clientes', '/oportunidades', '/facturas', '/tareas'])
+      );
     });
   });
 });

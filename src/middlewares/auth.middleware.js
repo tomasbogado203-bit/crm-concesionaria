@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { obtenerJwtSecret } from '../config/env.js';
 
 const PERMISOS_POR_PERFIL = Object.freeze({
   ADMIN: ['*'],
@@ -17,6 +18,9 @@ const PERMISOS_POR_PERFIL = Object.freeze({
     'TASACION_LISTAR_PEND',
     'TASACION_PERITAR',
     'TASACION_APROBAR_VALOR',
+    'TAREA_LISTAR',
+    'TAREA_CREAR',
+    'TAREA_COMPLETAR',
   ],
   FACTURADOR: [
     'CONTACTO_LISTAR',
@@ -70,7 +74,7 @@ export const autenticarToken = (req, res, next) => {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET || 'secreto_default');
+    const payload = jwt.verify(token, obtenerJwtSecret());
     req.user = payload;
     next();
   } catch (error) {

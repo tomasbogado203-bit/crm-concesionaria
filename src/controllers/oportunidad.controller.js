@@ -1,4 +1,5 @@
 import * as oportunidadService from '../services/oportunidad.service.js';
+import { notificarN8n, nombreContacto, EVENTOS_N8N } from '../services/n8n.service.js';
 
 export const listar = async (req, res, next) => {
   try {
@@ -20,35 +21,16 @@ export const crear = async (req, res, next) => {
       oportunidad: nueva,
     });
 
-    // 2. Aviso a N8N en segundo plano. Si falla, no rompe nada (Paso 6 - Clase 10).
-    const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
-    if (n8nWebhookUrl && process.env.NODE_ENV !== 'test') {
-      const nombreCliente = nueva.cliente
-        ? (nueva.cliente.tipoPersona === 'JURIDICA'
-            ? (nueva.cliente.razonSocial || nueva.cliente.nombres)
-            : `${nueva.cliente.nombres} ${nueva.cliente.apellido || ''}`.trim())
-        : 'Cliente';
-
-      const emailCliente = nueva.cliente?.email || '';
-
-      fetch(n8nWebhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nombreCliente,
-          emailCliente,
-          telefonoCliente: nueva.cliente?.telefono || '',
-          oportunidadId: nueva.id,
-          montoEstimado: nueva.montoEstimado,
-          etapa: nueva.etapa,
-          vehiculo: nueva.vehiculo ? `${nueva.vehiculo.marca} ${nueva.vehiculo.modelo} (${nueva.vehiculo.anio})` : null,
-          fecha: new Date().toISOString(),
-        }),
-        signal: AbortSignal.timeout(3000),
-      }).catch((error) => {
-        console.error('Error llamando al webhook de N8N:', error.message);
-      });
-    }
+    // 2. Aviso a N8N en segundo plano: no se espera la respuesta y si falla no rompe nada.
+    void notificarN8n(EVENTOS_N8N.OPORTUNIDAD_CREADA, {
+      oportunidadId: nueva.id,
+      nombreCliente: nombreContacto(nueva.cliente) || 'Cliente',
+      emailCliente: nueva.cliente?.email || '',
+      telefonoCliente: nueva.cliente?.telefono || '',
+      montoEstimado: nueva.montoEstimado,
+      etapa: nueva.etapa,
+      vehiculo: nueva.vehiculo ? `${nueva.vehiculo.marca} ${nueva.vehiculo.modelo} (${nueva.vehiculo.anio})` : null,
+    });
   } catch (error) {
     next(error);
   }

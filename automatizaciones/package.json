@@ -1,0 +1,19 @@
+{
+  "name": "crm-concesionaria-automatizaciones",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automatizaciones N8N del CRM Concesionaria (Clase 10): bienvenida, recordatorios de tareas y correos a clientes por Gmail.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/start.mjs",
+    "tunnel": "node scripts/tunnel.mjs",
+    "probar": "node scripts/probar.mjs"
+  },
+  "dependencies": {
+    "n8n": "2.50.6"
+  }
+}

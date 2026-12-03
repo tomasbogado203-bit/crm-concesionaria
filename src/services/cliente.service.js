@@ -1,4 +1,5 @@
 import prisma from '../config/prisma.js';
+import { notificarN8n, nombreContacto, n8nHabilitado, EVENTOS_N8N } from './n8n.service.js';
 
 const relacionUsuarioCliente = (usuarioId) => ({
   OR: [
@@ -208,35 +209,21 @@ export const enviarCorreoACliente = async (clienteId, { asunto, mensaje, plantil
     },
   });
 
-  // 2. Disparar webhook de N8N en segundo plano si está configurado (no bloquea al usuario)
-  const n8nWebhookUrl = process.env.N8N_EMAIL_WEBHOOK_URL || process.env.N8N_WEBHOOK_URL;
-  if (n8nWebhookUrl && process.env.NODE_ENV !== 'test') {
-    const nombreCliente = cliente.tipoPersona === 'JURIDICA'
-      ? (cliente.razonSocial || cliente.nombres)
-      : `${cliente.nombres} ${cliente.apellido || ''}`.trim();
-
-    fetch(n8nWebhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        evento: 'EMAIL_CLIENTE',
-        clienteId: cliente.id,
-        nombreCliente,
-        emailCliente: cliente.email,
-        telefonoCliente: cliente.telefono || '',
-        asunto,
-        mensaje,
-        plantilla: plantilla || 'PERSONALIZADO',
-        fecha: new Date().toISOString(),
-      }),
-      signal: AbortSignal.timeout(3000),
-    }).catch((err) => {
-      console.error('[N8N Webhook] Error llamando a N8N para envío de email:', err.message);
-    });
-  }
+  // 2. Avisar a N8N en segundo plano para que envíe el correo (no bloquea al usuario)
+  void notificarN8n(EVENTOS_N8N.EMAIL_CLIENTE, {
+    clienteId: cliente.id,
+    nombreCliente: nombreContacto(cliente),
+    emailCliente: cliente.email,
+    telefonoCliente: cliente.telefono || '',
+    asunto,
+    mensaje,
+    plantilla: plantilla || 'PERSONALIZADO',
+    remitente: interaccion.usuario?.nombreUsuario || '',
+  });
 
   return {
     mensaje: 'Correo procesado y registrado en la bitácora de interacciones',
+    automatizacionActiva: n8nHabilitado(),
     interaccion,
   };
 };

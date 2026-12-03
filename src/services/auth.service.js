@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
+import { obtenerJwtSecret } from '../config/env.js';
 
 export const registrarUsuario = async ({
   nombre,
@@ -311,7 +312,7 @@ export const iniciarSesion = async ({ email, password }) => {
       perfiles: perfilesNombres,
       permisos: permisosUsuario,
     },
-    process.env.JWT_SECRET || 'secreto_default',
+    obtenerJwtSecret(),
     { expiresIn: '8h' }
   );
 

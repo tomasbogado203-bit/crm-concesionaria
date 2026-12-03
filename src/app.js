@@ -1,12 +1,19 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import routes from './routes/index.js';
+import { swaggerSpec } from './docs/swagger.js';
 import { manejadorErrores } from './middlewares/error.middleware.js';
 
 dotenv.config();
 
 const app = express();
+
+// Cabeceras de seguridad HTTP (CSP, X-Content-Type-Options, X-Frame-Options, HSTS, etc.)
+// y ocultamiento de la cabecera X-Powered-By
+app.use(helmet());
 
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174')
   .split(',')
@@ -51,6 +58,7 @@ app.get('/', (req, res) => {
     mensaje: 'CRM Concesionaria API funcionando',
     version: '1.0.0',
     health: '/health',
+    documentacion: '/api-docs',
     endpoints: [
       'POST /auth/registro',
       'POST /auth/login',
@@ -60,10 +68,15 @@ app.get('/', (req, res) => {
       'GET /oportunidades',
       'GET /facturas',
       'GET /test-drives',
-      'GET /tasaciones'
+      'GET /tasaciones',
+      'GET /tareas'
     ]
   });
 });
+
+// Documentación interactiva de la API (OpenAPI 3 / Swagger UI)
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'CRM Concesionaria API' }));
 
 // Rutas principales — un único punto de montaje
 app.use('/', routes);

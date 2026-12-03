@@ -12,6 +12,7 @@ import { TestDrivesView } from './views/TestDrivesView';
 import { TasacionesView } from './views/TasacionesView';
 import { UsuariosAdminView } from './views/UsuariosAdminView';
 import { CatalogoPublicoView } from './views/CatalogoPublicoView';
+import { TareasView } from './views/TareasView';
 import { Construction, ShieldAlert } from 'lucide-react';
 
 const MODULO_ALIASES = {
@@ -131,6 +132,8 @@ const MainLayout = () => {
         return <TasacionesView />;
       case 'Facturación y Caja':
         return <FacturacionView />;
+      case 'Tareas de Seguimiento':
+        return <TareasView />;
       case 'Gestión de Personal':
       case 'Configuración y Seguridad':
         return <UsuariosAdminView />;

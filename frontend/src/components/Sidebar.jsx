@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   LogOut,
   ChevronsUpDown,
+  ListTodo,
 } from 'lucide-react';
 
 const ICON_MAP = {
@@ -24,6 +25,7 @@ const ICON_MAP = {
   'Facturación y Caja': Receipt,
   'Configuración y Seguridad': Settings,
   'Gestión de Personal': ShieldCheck,
+  'Tareas de Seguimiento': ListTodo,
 };
 
 const CATEGORIAS = [
@@ -33,7 +35,7 @@ const CATEGORIAS = [
   },
   {
     titulo: 'Customers',
-    modulos: ['Contactos', 'Test Drive', 'Tasaciones y Permutas'],
+    modulos: ['Contactos', 'Test Drive', 'Tasaciones y Permutas', 'Tareas de Seguimiento'],
   },
   {
     titulo: 'Management',

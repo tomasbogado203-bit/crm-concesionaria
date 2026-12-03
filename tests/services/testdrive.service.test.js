@@ -10,6 +10,7 @@ const mockPrisma = {
   contacto: { findFirst: jest.fn() },
   vehiculo: { findUnique: jest.fn() },
   interaccion: { create: jest.fn() },
+  tarea: { create: jest.fn() },
 };
 
 jest.unstable_mockModule('../../src/config/prisma.js', () => ({
@@ -60,6 +61,46 @@ describe('TestDrive Service - Agendamiento y Experiencia de Manejo', () => {
 
       const res = await registrarFeedback(5, { feedback: 'Excelente andar', calificacion: 5 }, 1);
       expect(res.estado).toBe('COMPLETADO');
+    });
+
+    it('al completar la prueba crea la tarea "llamar al cliente"', async () => {
+      mockPrisma.pruebaManejo.findUnique.mockResolvedValue({ id: 5, usuarioId: 1, clienteId: 3 });
+      mockPrisma.pruebaManejo.update.mockResolvedValue({
+        id: 5,
+        estado: 'COMPLETADO',
+        cliente: { nombres: 'Ana', apellido: 'Gómez' },
+        vehiculo: { marca: 'Ford', modelo: 'Ranger' },
+      });
+      mockPrisma.interaccion.create.mockResolvedValue({});
+      mockPrisma.tarea.create.mockResolvedValue({ id: 1 });
+
+      await registrarFeedback(5, { estado: 'COMPLETADO', calificacion: 4 }, 1);
+
+      const { data } = mockPrisma.tarea.create.mock.calls[0][0];
+      expect(data).toMatchObject({ clienteId: 3, usuarioId: 1, estado: 'PENDIENTE' });
+      expect(data.descripcion).toContain('Llamar a Ana Gómez');
+      expect(data.descripcion).toContain('Ford Ranger');
+    });
+
+    it('no crea tarea si la prueba fue cancelada', async () => {
+      mockPrisma.pruebaManejo.findUnique.mockResolvedValue({ id: 5, usuarioId: 1, clienteId: 3 });
+      mockPrisma.pruebaManejo.update.mockResolvedValue({ id: 5, estado: 'CANCELADO' });
+      mockPrisma.interaccion.create.mockResolvedValue({});
+
+      await registrarFeedback(5, { estado: 'CANCELADO' }, 1);
+      expect(mockPrisma.tarea.create).not.toHaveBeenCalled();
+    });
+
+    it('si falla la creación de la tarea, el feedback igual se guarda', async () => {
+      mockPrisma.pruebaManejo.findUnique.mockResolvedValue({ id: 5, usuarioId: 1, clienteId: 3 });
+      mockPrisma.pruebaManejo.update.mockResolvedValue({ id: 5, estado: 'COMPLETADO' });
+      mockPrisma.interaccion.create.mockResolvedValue({});
+      mockPrisma.tarea.create.mockRejectedValue(new Error('db caída'));
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const res = await registrarFeedback(5, { estado: 'COMPLETADO' }, 1);
+      expect(res.estado).toBe('COMPLETADO');
+      warn.mockRestore();
     });
   });
 

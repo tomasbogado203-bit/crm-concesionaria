@@ -1,4 +1,5 @@
 import prisma from '../config/prisma.js';
+import { crearTareaSeguimientoTestDrive } from './tarea.service.js';
 
 export const listarTestDrives = async (usuarioId, esAdmin = false) => {
   const where = {};
@@ -148,6 +149,27 @@ export const registrarFeedback = async (id, datos, usuarioId, esAdmin = false) =
     });
   } catch (err) {
     console.warn('No se pudo registrar la interacción del feedback:', err.message);
+  }
+
+  // Tarea de seguimiento automática: llamar al cliente que completó la prueba
+  if (actualizada.estado === 'COMPLETADO') {
+    try {
+      const cliente = actualizada.cliente || {};
+      const nombreCliente =
+        cliente.razonSocial || `${cliente.nombres || ''} ${cliente.apellido || ''}`.trim() || 'el cliente';
+      const vehiculo = actualizada.vehiculo
+        ? `${actualizada.vehiculo.marca} ${actualizada.vehiculo.modelo}`
+        : 'vehículo';
+
+      await crearTareaSeguimientoTestDrive({
+        clienteId: prueba.clienteId,
+        usuarioId,
+        nombreCliente,
+        vehiculo,
+      });
+    } catch (err) {
+      console.warn('No se pudo crear la tarea de seguimiento:', err.message);
+    }
   }
 
   return actualizada;

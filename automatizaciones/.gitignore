@@ -1,0 +1,4 @@
+node_modules/
+.env
+# Base de datos local de n8n (credenciales cifradas, historial de ejecuciones)
+.n8n-data/

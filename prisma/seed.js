@@ -1,4 +1,9 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+
+// Contraseña de los usuarios de demostración (documentada en el README)
+const DEMO_PASSWORD = 'Password123';
 
 const prisma = new PrismaClient();
 
@@ -105,6 +110,15 @@ async function main() {
       ],
     },
     {
+      nombre: 'Tareas de Seguimiento',
+      orden: 9,
+      programas: [
+        { codigo: 'TAREA_LISTAR', desc: 'Ver tareas de seguimiento propias' },
+        { codigo: 'TAREA_CREAR', desc: 'Crear recordatorio de seguimiento de cliente' },
+        { codigo: 'TAREA_COMPLETAR', desc: 'Marcar tarea como completada o eliminarla' },
+      ],
+    },
+    {
       nombre: 'Configuración y Seguridad',
       orden: 8,
       programas: [
@@ -163,6 +177,9 @@ async function main() {
       'TASACION_LISTAR_PEND',
       'TASACION_PERITAR',
       'TASACION_APROBAR_VALOR',
+      'TAREA_LISTAR',
+      'TAREA_CREAR',
+      'TAREA_COMPLETAR',
     ],
     FACTURADOR: [
       'CONTACTO_LISTAR',
@@ -211,80 +228,60 @@ async function main() {
   }
   console.log('[OK] Matriz de permisos vinculada en perfiles_menus_prg con éxito.');
 
-  // 5. Vincular al usuario vendedor de prueba (carlos@concesionaria.com) con el perfil VENDEDOR
-  const usuarioCarlos = await prisma.usuario.findUnique({
-    where: { mail: 'carlos@concesionaria.com' },
-  });
+  // 5. Usuarios de demostración (uno por perfil).
+  // El hash se genera en tiempo de ejecución con bcrypt a partir de DEMO_PASSWORD,
+  // así siempre coincide con la contraseña documentada en el README.
+  // En upsert se actualiza la contraseña para reparar usuarios creados con un hash inválido.
+  const passwordHash = bcrypt.hashSync(DEMO_PASSWORD, 10);
+  const usuariosDemo = [
+    { usuario: 'admin', mail: 'admin@concesionaria.com', nombres: 'Administrador', apellido: 'General', dni: '11111111', perfil: 'ADMIN', comision: 0 },
+    { usuario: 'carlos', mail: 'carlos@concesionaria.com', nombres: 'Carlos', apellido: 'Vendedor', dni: '22222222', perfil: 'VENDEDOR', comision: 5 },
+    { usuario: 'facturador', mail: 'facturador@concesionaria.com', nombres: 'Laura', apellido: 'Facturación', dni: '33333333', perfil: 'FACTURADOR', comision: 0 },
+    { usuario: 'tasador', mail: 'tasador@concesionaria.com', nombres: 'Martín', apellido: 'Tasador', dni: '44444444', perfil: 'TASADOR', comision: 0 },
+  ];
 
-  if (usuarioCarlos) {
-    await prisma.usuario.update({
-      where: { id: usuarioCarlos.id },
-      data: { comisionPorcentaje: 5 },
-    });
-  }
+  for (const demo of usuariosDemo) {
+    let usuario = await prisma.usuario.findUnique({ where: { mail: demo.mail } });
 
-  if (usuarioCarlos && perfilesMap['VENDEDOR']) {
-    await prisma.perfilUsuario.upsert({
-      where: {
-        usuarioId_perfilId: {
-          usuarioId: usuarioCarlos.id,
-          perfilId: perfilesMap['VENDEDOR'].id,
+    if (usuario) {
+      usuario = await prisma.usuario.update({
+        where: { id: usuario.id },
+        data: { password: passwordHash, comisionPorcentaje: demo.comision, snActivo: true },
+      });
+    } else {
+      const contacto = await prisma.contacto.create({
+        data: {
+          tipoPersona: 'FISICA',
+          nombres: demo.nombres,
+          apellido: demo.apellido,
+          numeroDni: demo.dni,
+          email: demo.mail,
+          snActivo: true,
         },
-      },
-      update: {},
-      create: {
-        usuarioId: usuarioCarlos.id,
-        perfilId: perfilesMap['VENDEDOR'].id,
-      },
-    });
-    console.log('[OK] Perfil VENDEDOR asignado al usuario Carlos.');
-  }
+      });
 
-  // 6. Asegurar usuario ADMIN con acceso total
-  let usuarioAdmin = await prisma.usuario.findUnique({
-    where: { mail: 'admin@concesionaria.com' },
-  });
-
-  if (!usuarioAdmin) {
-    const contactoAdmin = await prisma.contacto.create({
-      data: {
-        tipoPersona: 'FISICA',
-        nombres: 'Administrador',
-        apellido: 'General',
-        numeroDni: '11111111',
-        email: 'admin@concesionaria.com',
-        snActivo: true,
-      },
-    });
-
-    usuarioAdmin = await prisma.usuario.create({
-      data: {
-        contactoId: contactoAdmin.id,
-        nombreUsuario: 'admin',
-        mail: 'admin@concesionaria.com',
-        password: '$2a$10$eO0V4L5J0O7eH1e9K8mOqO.e7w6o7Zz1H7s7L9a8A9B0C1D2E3F4G', // Password123
-        sucursal: 'Casa Central',
-        comisionPorcentaje: 0,
-        snActivo: true,
-      },
-    });
-  }
-
-  if (usuarioAdmin && perfilesMap['ADMIN']) {
-    await prisma.perfilUsuario.upsert({
-      where: {
-        usuarioId_perfilId: {
-          usuarioId: usuarioAdmin.id,
-          perfilId: perfilesMap['ADMIN'].id,
+      usuario = await prisma.usuario.create({
+        data: {
+          contactoId: contacto.id,
+          nombreUsuario: demo.usuario,
+          mail: demo.mail,
+          password: passwordHash,
+          sucursal: 'Casa Central',
+          comisionPorcentaje: demo.comision,
+          snActivo: true,
         },
-      },
-      update: {},
-      create: {
-        usuarioId: usuarioAdmin.id,
-        perfilId: perfilesMap['ADMIN'].id,
-      },
-    });
-    console.log('[OK] Perfil ADMIN asignado al usuario admin@concesionaria.com.');
+      });
+    }
+
+    const perfil = perfilesMap[demo.perfil];
+    if (perfil) {
+      await prisma.perfilUsuario.upsert({
+        where: { usuarioId_perfilId: { usuarioId: usuario.id, perfilId: perfil.id } },
+        update: {},
+        create: { usuarioId: usuario.id, perfilId: perfil.id },
+      });
+    }
+    console.log(`[OK] Usuario demo ${demo.mail} (${demo.perfil}) listo.`);
   }
 
   console.log('[OK] Seed completo finalizado correctamente.');

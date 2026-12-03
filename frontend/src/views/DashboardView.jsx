@@ -50,21 +50,23 @@ export const DashboardView = ({ onNavigate }) => {
     testDrives: [],
     tasaciones: [],
     facturas: [],
+    tareas: [],
   });
 
   useEffect(() => {
     const cargarDashboard = async () => {
       try {
         setLoading(true);
-        const [oportunidades, vehiculos, testDrives, tasaciones, facturas] = await Promise.all([
+        const [oportunidades, vehiculos, testDrives, tasaciones, facturas, tareas] = await Promise.all([
           apiFetch('/oportunidades').catch(() => []),
           apiFetch('/vehiculos').catch(() => []),
           apiFetch('/test-drives').catch(() => []),
           apiFetch('/tasaciones').catch(() => []),
           apiFetch('/facturas').catch(() => []),
+          apiFetch('/tareas?estado=PENDIENTE').catch(() => []),
         ]);
 
-        setDatos({ oportunidades, vehiculos, testDrives, tasaciones, facturas });
+        setDatos({ oportunidades, vehiculos, testDrives, tasaciones, facturas, tareas });
       } catch (err) {
         console.error('Error cargando dashboard:', err);
       } finally {
@@ -177,6 +179,7 @@ export const DashboardView = ({ onNavigate }) => {
       return { label, value };
     });
 
+    const tareasPendientes = datos.tareas || [];
     const turnosUrgentes = (testDrives || []).filter((td) => td.estado === 'PROGRAMADO').slice(0, 4);
     const oportunidadesSinSeguimiento = (oportunidades || []).filter((op) => !['GANADA', 'PERDIDA'].includes(op.etapa) && diffDays(op.updatedAt) > 5).slice(0, 4);
     const tasacionesPendientes = (tasaciones || []).filter((t) => ['SOLICITADA', 'EN_PERITAJE'].includes(t.estado)).slice(0, 4);
@@ -198,6 +201,7 @@ export const DashboardView = ({ onNavigate }) => {
       rankingVendedores,
       ventasPorMes,
       turnosUrgentes,
+      tareasPendientes,
       oportunidadesSinSeguimiento,
       tasacionesPendientes,
       stockViejo,
@@ -417,10 +421,23 @@ export const DashboardView = ({ onNavigate }) => {
           </div>
 
           <div className="space-y-3">
-            {resumen.turnosUrgentes.length === 0 && resumen.oportunidadesSinSeguimiento.length === 0 && resumen.tasacionesPendientes.length === 0 && resumen.stockViejo.length === 0 ? (
+            {resumen.tareasPendientes.length === 0 && resumen.turnosUrgentes.length === 0 && resumen.oportunidadesSinSeguimiento.length === 0 && resumen.tasacionesPendientes.length === 0 && resumen.stockViejo.length === 0 ? (
               <p className="text-sm text-gray-500">No hay tareas críticas en este momento.</p>
             ) : (
               <>
+                {resumen.tareasPendientes.length > 0 && (
+                  <button
+                    onClick={() => onNavigate && onNavigate('Tareas de Seguimiento')}
+                    className="w-full text-left bg-emerald-50 border border-emerald-100 rounded-xl p-3 hover:bg-emerald-100 transition"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Mis tareas</p>
+                    <p className="mt-1 text-sm font-semibold text-gray-900">
+                      {resumen.tareasPendientes.length} tarea(s) de seguimiento pendiente(s).
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-gray-600 truncate">{resumen.tareasPendientes[0].descripcion}</p>
+                  </button>
+                )}
+
                 {resumen.turnosUrgentes.length > 0 && (
                   <button
                     onClick={() => onNavigate && onNavigate('Test Drive')}
