@@ -6,6 +6,7 @@ import oportunidadRoutes from './oportunidad.routes.js';
 import facturaRoutes from './factura.routes.js';
 import testdriveRoutes from './testdrive.routes.js';
 import tasacionRoutes from './tasacion.routes.js';
+import tareaRoutes from './tarea.routes.js';
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.use('/oportunidades', oportunidadRoutes);
 router.use('/facturas', facturaRoutes);
 router.use('/test-drives', testdriveRoutes);
 router.use('/tasaciones', tasacionRoutes);
+router.use('/tareas', tareaRoutes);
 
 export default router;
 

@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import app from '../src/app.js';
 
 describe('Pruebas de Integración de Endpoints y Seguridad (Supertest + Jest - Clase 8)', () => {
-  const JWT_SECRET = process.env.JWT_SECRET || 'secreto_default';
+  const JWT_SECRET = process.env.JWT_SECRET;
 
   // Generar tokens de prueba
   const tokenVendedor = jwt.sign(
@@ -53,6 +53,11 @@ describe('Pruebas de Integración de Endpoints y Seguridad (Supertest + Jest - C
 
     it('GET /vehiculos sin token debe rechazar con 401', async () => {
       const res = await request(app).get('/vehiculos');
+      expect(res.status).toBe(401);
+    });
+
+    it('GET /tareas sin token debe rechazar con 401', async () => {
+      const res = await request(app).get('/tareas');
       expect(res.status).toBe(401);
     });
   });

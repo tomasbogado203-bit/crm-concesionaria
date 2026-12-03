@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { autenticarToken, autorizarPerfiles } from '../src/middlewares/auth.middleware.js';
 
 describe('Middleware de Autenticación y Autorización (RBAC)', () => {
-  const JWT_SECRET = process.env.JWT_SECRET || 'secreto_default';
+  const JWT_SECRET = process.env.JWT_SECRET;
 
   describe('autenticarToken', () => {
     it('debe responder 401 si no se envía header Authorization', () => {

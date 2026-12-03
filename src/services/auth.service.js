@@ -311,7 +311,7 @@ export const iniciarSesion = async ({ email, password }) => {
       perfiles: perfilesNombres,
       permisos: permisosUsuario,
     },
-    process.env.JWT_SECRET || 'secreto_default',
+    process.env.JWT_SECRET,
     { expiresIn: '8h' }
   );
 

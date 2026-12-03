@@ -1,3 +1,6 @@
+import swaggerUi from 'swagger-ui-express';
+import openapiSpec from './docs/openapi.js';
+import helmet from 'helmet';
 import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
@@ -7,6 +10,8 @@ import { manejadorErrores } from './middlewares/error.middleware.js';
 dotenv.config();
 
 const app = express();
+
+app.use(helmet());
 
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174')
   .split(',')
@@ -40,6 +45,10 @@ app.use(
 
 app.use(express.json());
 
+// Documentación de la API (Swagger UI)
+app.get('/api-docs.json', (req, res) => res.json(openapiSpec));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
+
 // Ruta de comprobación de salud del servidor
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', mensaje: 'CRM Concesionaria API funcionando' });
@@ -60,7 +69,9 @@ app.get('/', (req, res) => {
       'GET /oportunidades',
       'GET /facturas',
       'GET /test-drives',
-      'GET /tasaciones'
+      'GET /tasaciones',
+      'GET /tareas',
+      'POST /tareas'
     ]
   });
 });

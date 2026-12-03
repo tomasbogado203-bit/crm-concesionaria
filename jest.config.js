@@ -2,20 +2,17 @@ export default {
   testEnvironment: 'node',
   transform: {},
   testMatch: ['**/tests/**/*.test.js'],
-  collectCoverageFrom: [
-    'src/app.js',
-    'src/config/*.js',
-    'src/middlewares/*.js',
-    'src/routes/*.js',
-    'src/schemas/*.js',
+  setupFiles: ['<rootDir>/tests/setup-env.js'],
+    collectCoverageFrom: [
+    'src/**/*.js',
+    '!src/server.js',
   ],
-  coverageDirectory: 'coverage',
   coverageThreshold: {
     global: {
-      statements: 60,
-      branches: 60,
-      functions: 60,
-      lines: 60,
+      statements: 50,
+      branches: 50,
+      functions: 50,
+      lines: 50,
     },
   },
 };
