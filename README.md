@@ -7,7 +7,7 @@
 ## 📋 Descripción del Proyecto
 
 Este CRM automotriz fue diseñado e implementado para digitalizar y automatizar el ciclo de vida comercial completo de una concesionaria:
-desde la captación del lead y la prueba de manejo (Test Drive), pasando por la cotización y permuta del auto usado del cliente, hasta la facturación fiscal oficial (con CAE de AFIP) y cobranza multimedio (efectivo, banco, crédito prendario y permutas).
+desde la captación del lead y la prueba de manejo (Test Drive), pasando por la cotización y permuta del auto usado del cliente, hasta la facturación fiscal oficial (con CAE de AFIP simulado) y cobranza multimedio (efectivo, banco, crédito prendario y permutas).
 
 ---
 
@@ -25,11 +25,13 @@ El sistema implementa con rigor académico la arquitectura definida en la cáted
    - **Menú reactivo en el frontend**: El sidebar y los accesos de la interfaz se construyen dinámicamente según la respuesta del backend (`GET /auth/menu`), impidiendo accesos no autorizados a nivel API y UI.
 
 3. **Reglas de Negocio Automatizadas**:
-   - **Bloqueo de Stock en Pipeline**: Cuando una oportunidad comercial avanza a etapa `RESERVADO`, el vehículo queda bloqueado en el catálogo para evitar ventas duplicadas.
-   - **Liberación de Stock**: Si la oportunidad pasa a `PERDIDA`, el vehículo se libera automáticamente quedando `DISPONIBLE`.
+   - **Pipeline con matriz de transiciones**: una oportunidad solo puede pasar entre etapas permitidas (`PROSPECTO`, `TEST_DRIVE`, `NEGOCIACION`, `RESERVADO`, `GANADA`, `PERDIDA`). Una transición no permitida responde **409 Conflict**. Cada cambio se registra en `transiciones_etapa` y se ejecuta dentro de una transacción (`$transaction`).
+   - **Bloqueo de Stock en Pipeline**: Cuando una oportunidad avanza a etapa `RESERVADO`, el vehículo queda bloqueado en el catálogo para evitar ventas duplicadas (reservar un vehículo ya reservado o vendido responde **409**).
+   - **Liberación de Stock**: Si la oportunidad sale de `RESERVADO` (por ejemplo, pasa a `PERDIDA`), el vehículo se libera automáticamente quedando `DISPONIBLE`.
    - **Facturación y Salida**: Al emitir la factura fiscal, la oportunidad pasa a `GANADA` y el vehículo a `VENDIDO`.
    - **Toma de Permutas a Catálogo**: Al aprobar el peritaje técnico de un vehículo usado, se incorpora directamente al inventario de vehículos con su costo de toma y margen comercial de reventa.
    - **Historial 360° de Contactos**: Cada test drive, interacción, llamada o peritaje se audita en la cronología de `interacciones` del cliente.
+   - **Visibilidad por usuario**: un VENDEDOR ve solo los clientes y oportunidades con los que tiene relación (oportunidades, interacciones, facturas o tasaciones propias); el ADMIN ve todo.
 
 ---
 
@@ -44,7 +46,7 @@ El sistema implementa con rigor académico la arquitectura definida en la cáted
 | **Pruebas de Manejo (Test Drives)** | Agendamiento de pruebas, control de licencias de conducir y registro de feedback con calificación (★). | Vendedor, Admin |
 | **Tasaciones y Permutas** | Inspección técnica de usados de 4 puntos (carrocería, pintura, motor, neumáticos) e ingreso automático a stock. | Tasador, Vendedor, Admin |
 | **Facturación y Caja** | Emisión de Facturas A/B/C y Recibos con CAE AFIP simulado, y caja multimedio (efectivo, permuta, prendario, transferencias). | Facturador, Admin |
-| **Tareas de Seguimiento** | Recordatorios por cliente con vencimiento; se generan automáticamente al completar un test drive. | Vendedor, Admin |
+| **Tareas de Seguimiento** | Recordatorios con vencimiento (alta, listado, edición, completar y baja); se generan automáticamente al completar un test drive. | Vendedor, Admin |
 
 ---
 
@@ -52,12 +54,12 @@ El sistema implementa con rigor académico la arquitectura definida en la cáted
 
 ### Backend
 - **Node.js** (v20+ / ES Modules)
-- **Express.js** (API REST modular)
-- **Prisma ORM** (Modelado relacional y migraciones tipadas)
+- **Express.js** (API REST modular: rutas → controladores → servicios → Prisma)
+- **Prisma ORM** (Modelado relacional con **19 entidades**)
 - **MySQL** (Base de datos relacional)
 - **Zod** (Validación de esquemas y payloads de entrada)
 - **JWT + Bcrypt** (Autenticación sin estado y hash de contraseñas)
-- **Helmet** (Cabeceras HTTP de seguridad)
+- **Helmet** y **express-rate-limit** (Cabeceras HTTP de seguridad y límite de intentos de login)
 - **Swagger UI** (Documentación interactiva OpenAPI 3 en `/api-docs`)
 - **Jest + Supertest** (Pruebas unitarias y de integración)
 - **n8n** (Automatizaciones: correos de bienvenida y recordatorios por Gmail)
@@ -205,6 +207,8 @@ Todas las rutas requieren `Authorization: Bearer <token>`, salvo las marcadas co
 | PATCH | `/facturas/:id/anular` | ADMIN, FACTURADOR | Anula la factura. |
 | GET | `/tareas` | ADMIN, VENDEDOR | Lista tareas (filtro `?estado=PENDIENTE`; el vendedor ve solo las propias). |
 | POST | `/tareas` | ADMIN, VENDEDOR | Crea una tarea de seguimiento. |
+| GET | `/tareas/:id` | ADMIN, VENDEDOR (dueño) | Detalle de una tarea. |
+| PATCH | `/tareas/:id` | ADMIN, VENDEDOR (dueño) | Edita descripción, vencimiento, cliente o estado. |
 | PATCH | `/tareas/:id/estado` | ADMIN, VENDEDOR (dueño) | Marca como COMPLETADA o PENDIENTE. |
 | DELETE | `/tareas/:id` | ADMIN, VENDEDOR (dueño) | Elimina la tarea. |
 
@@ -251,7 +255,7 @@ npm run probar              # envía avisos de prueba
 ## 🧪 Pruebas y Cobertura
 
 ```bash
-npm test                # 175 pruebas (Jest + Supertest)
+npm test                # 193 pruebas (Jest + Supertest)
 npm run test:coverage   # reporte en coverage/lcov-report/index.html
 ```
 
@@ -259,15 +263,52 @@ La cobertura se mide sobre **todo `src/`**, incluidos services y controllers, do
 
 | Métrica | Cobertura |
 |---|---|
-| Sentencias | 85,6% |
-| Ramas | 65,6% |
-| Funciones | 88,6% |
-| Líneas | 87,0% |
+| Sentencias | 87,0% |
+| Ramas | 68,9% |
+| Funciones | 91,2% |
+| Líneas | 88,3% |
 
 Además, cada push y pull request a `main` corre las pruebas en GitHub Actions (`.github/workflows/ci.yml`).
 
 ---
 
+## 📋 Gestor de tareas desde Postman
+
+La tabla `tareas` está conectada a la API (`/tareas`) con alta, listado, consulta, edición, cambio de estado y baja. Iniciá el backend (`npm run dev`) y creá estas solicitudes en Postman. La API está disponible en `http://localhost:3000`.
+
+1. **Iniciar sesión** — `POST /auth/login`, Body → raw → JSON:
+   ```json
+   {
+     "email": "admin@concesionaria.com",
+     "password": "Password123"
+   }
+   ```
+   Copiá el campo `token` de la respuesta.
+2. Para las demás solicitudes, en la pestaña **Authorization** seleccioná **Bearer Token** y pegá ese token.
+3. **Listar tareas** — `GET /tareas`
+4. **Crear tarea** — `POST /tareas`, Body → raw → JSON:
+   ```json
+   {
+     "descripcion": "Llamar al cliente por la cotización",
+     "fechaVencimiento": "2030-12-20T15:00:00.000Z",
+     "clienteId": null
+   }
+   ```
+   `clienteId` es opcional; si se envía, debe ser el ID de un contacto activo.
+5. **Ver una tarea** — `GET /tareas/1`
+6. **Actualizar tarea** — `PATCH /tareas/1`, por ejemplo:
+   ```json
+   {
+     "estado": "COMPLETADA"
+   }
+   ```
+7. **Completar o reabrir** — `PATCH /tareas/1/estado` con `{ "estado": "COMPLETADA" }` (es lo que usa la pantalla del CRM).
+8. **Eliminar tarea** — `DELETE /tareas/1`
+
+Las rutas de tareas son para los perfiles ADMIN y VENDEDOR. El vendedor solo puede consultar y administrar sus propias tareas (403 si intenta operar sobre una ajena); ADMIN puede ver y administrar todas. La fecha debe ser ISO 8601 con zona horaria. Los estados permitidos son `PENDIENTE` y `COMPLETADA`.
+
+---
+
 ## 👥 Autores
 - **Proyecto II — INCADE**
-- Desarrollo de Sistemas / Aplicaciones Comerciales
+- Bogado Tomás y Rodríguez Jorge — Desarrollo de Sistemas / Aplicaciones Comerciales

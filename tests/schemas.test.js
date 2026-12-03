@@ -4,6 +4,7 @@ import { crearVehiculoSchema, actualizarVehiculoSchema } from '../src/schemas/ve
 import { crearOportunidadSchema, cambiarEtapaSchema, registrarSeniaSchema } from '../src/schemas/oportunidad.schema.js';
 import { emitirFacturaSchema, registrarPagoSchema } from '../src/schemas/factura.schema.js';
 import { agendarTestDriveSchema } from '../src/schemas/testdrive.schema.js';
+import { actualizarTareaSchema, crearTareaSchema } from '../src/schemas/tarea.schema.js';
 
 describe('Validación de Esquemas Zod (Clase 6)', () => {
   describe('auth.schema', () => {
@@ -183,6 +184,22 @@ describe('Validación de Esquemas Zod (Clase 6)', () => {
 
       const sinLicencia = { ...valido, licenciaConducir: 'S/D' };
       expect(agendarTestDriveSchema.safeParse(sinLicencia).success).toBe(false);
+    });
+  });
+
+  describe('tarea.schema', () => {
+    it('debe aceptar fecha ISO con zona horaria y rechazar un vencimiento inválido', () => {
+      const tarea = {
+        descripcion: 'Llamar al cliente',
+        fechaVencimiento: '2030-12-20T15:00:00.000Z',
+      };
+      expect(crearTareaSchema.safeParse(tarea).success).toBe(true);
+      expect(crearTareaSchema.safeParse({ ...tarea, fechaVencimiento: '20/12/2030' }).success).toBe(false);
+    });
+
+    it('debe requerir al menos un campo para actualizar una tarea', () => {
+      expect(actualizarTareaSchema.safeParse({}).success).toBe(false);
+      expect(actualizarTareaSchema.safeParse({ estado: 'COMPLETADA' }).success).toBe(true);
     });
   });
 });

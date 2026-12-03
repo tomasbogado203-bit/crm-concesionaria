@@ -13,8 +13,15 @@ const mockPrisma = {
 
 jest.unstable_mockModule('../../src/config/prisma.js', () => ({ default: mockPrisma }));
 
-const { listarTareas, crearTarea, cambiarEstadoTarea, eliminarTarea, crearTareaSeguimientoTestDrive } =
-  await import('../../src/services/tarea.service.js');
+const {
+  listarTareas,
+  obtenerTarea,
+  crearTarea,
+  actualizarTarea,
+  cambiarEstadoTarea,
+  eliminarTarea,
+  crearTareaSeguimientoTestDrive,
+} = await import('../../src/services/tarea.service.js');
 
 describe('Tarea Service - Tareas de seguimiento', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -109,6 +116,61 @@ describe('Tarea Service - Tareas de seguimiento', () => {
       await cambiarEstadoTarea(1, 'PENDIENTE', 99, true);
       expect(mockPrisma.tarea.update).toHaveBeenCalledTimes(2);
       expect(mockPrisma.tarea.update.mock.calls[1][0].data).toEqual({ estado: 'PENDIENTE' });
+    });
+  });
+
+  describe('obtenerTarea', () => {
+    it('rechaza un ID inválido con 400 sin consultar la base', async () => {
+      await expect(obtenerTarea('abc', 4)).rejects.toMatchObject({ statusCode: 400 });
+      expect(mockPrisma.tarea.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('devuelve 403 si la tarea es de otro vendedor', async () => {
+      mockPrisma.tarea.findUnique.mockResolvedValue({ id: 1, usuarioId: 9 });
+      await expect(obtenerTarea(1, 4, false)).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it('devuelve la tarea propia con sus relaciones', async () => {
+      mockPrisma.tarea.findUnique
+        .mockResolvedValueOnce({ id: 1, usuarioId: 4 })
+        .mockResolvedValueOnce({ id: 1, usuarioId: 4, cliente: null });
+      const tarea = await obtenerTarea(1, 4, false);
+      expect(tarea).toEqual({ id: 1, usuarioId: 4, cliente: null });
+      expect(mockPrisma.tarea.findUnique.mock.calls[1][0]).toEqual(expect.objectContaining({ include: expect.any(Object) }));
+    });
+  });
+
+  describe('actualizarTarea', () => {
+    it('no permite modificar tareas de otro usuario', async () => {
+      mockPrisma.tarea.findUnique.mockResolvedValue({ id: 4, usuarioId: 9 });
+      await expect(actualizarTarea(4, { estado: 'COMPLETADA' }, 7)).rejects.toMatchObject({ statusCode: 403 });
+      expect(mockPrisma.tarea.update).not.toHaveBeenCalled();
+    });
+
+    it('actualiza los campos enviados y convierte la fecha', async () => {
+      mockPrisma.tarea.findUnique.mockResolvedValue({ id: 4, usuarioId: 7 });
+      mockPrisma.tarea.update.mockResolvedValue({ id: 4 });
+
+      await actualizarTarea(4, { descripcion: 'Llamar de nuevo', fechaVencimiento: '2030-12-20T15:00:00.000Z' }, 7);
+
+      const { data } = mockPrisma.tarea.update.mock.calls[0][0];
+      expect(data.descripcion).toBe('Llamar de nuevo');
+      expect(data.fechaVencimiento).toEqual(new Date('2030-12-20T15:00:00.000Z'));
+    });
+
+    it('valida el cliente cuando se cambia', async () => {
+      mockPrisma.tarea.findUnique.mockResolvedValue({ id: 4, usuarioId: 7 });
+      mockPrisma.contacto.findFirst.mockResolvedValue(null);
+      await expect(actualizarTarea(4, { clienteId: 99 }, 7)).rejects.toMatchObject({ statusCode: 404 });
+      expect(mockPrisma.tarea.update).not.toHaveBeenCalled();
+    });
+
+    it('permite quitar el cliente asociado', async () => {
+      mockPrisma.tarea.findUnique.mockResolvedValue({ id: 4, usuarioId: 7 });
+      mockPrisma.tarea.update.mockResolvedValue({ id: 4 });
+      await actualizarTarea(4, { clienteId: null }, 7);
+      expect(mockPrisma.contacto.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.tarea.update.mock.calls[0][0].data).toEqual({ clienteId: null });
     });
   });
 

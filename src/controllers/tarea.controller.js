@@ -11,10 +11,28 @@ export const listar = async (req, res, next) => {
   }
 };
 
+export const obtener = async (req, res, next) => {
+  try {
+    const tarea = await tareaService.obtenerTarea(req.params.id, req.user.id, esAdmin(req));
+    res.status(200).json(tarea);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const crear = async (req, res, next) => {
   try {
     const tarea = await tareaService.crearTarea(req.body, req.user.id);
     res.status(201).json({ mensaje: 'Tarea creada exitosamente', tarea });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const actualizar = async (req, res, next) => {
+  try {
+    const tarea = await tareaService.actualizarTarea(req.params.id, req.body, req.user.id, esAdmin(req));
+    res.status(200).json({ mensaje: 'Tarea actualizada exitosamente', tarea });
   } catch (error) {
     next(error);
   }

@@ -12,7 +12,7 @@ const SERVICES = {
   cliente: ['listarClientes', 'crearCliente', 'obtenerClientePorId', 'actualizarCliente', 'eliminarCliente', 'registrarInteraccion', 'enviarCorreoACliente'],
   factura: ['listarFacturas', 'obtenerFacturaPorId', 'emitirFactura', 'registrarPago', 'anularFactura'],
   oportunidad: ['listarOportunidades', 'crearOportunidad', 'cambiarEtapa', 'registrarSenia'],
-  tarea: ['listarTareas', 'crearTarea', 'cambiarEstadoTarea', 'eliminarTarea', 'crearTareaSeguimientoTestDrive'],
+  tarea: ['listarTareas', 'obtenerTarea', 'crearTarea', 'actualizarTarea', 'cambiarEstadoTarea', 'eliminarTarea', 'crearTareaSeguimientoTestDrive'],
   tasacion: ['listarTasaciones', 'solicitarTasacion', 'registrarPeritaje', 'resolverTasacion'],
   testdrive: ['listarTestDrives', 'agendarTestDrive', 'registrarFeedback'],
   vehiculo: ['listarVehiculos', 'listarCatalogoPublico', 'obtenerVehiculoPorId', 'crearVehiculo', 'actualizarVehiculo', 'crearSolicitudPublica'],

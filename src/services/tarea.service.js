@@ -48,6 +48,31 @@ const crearError = (mensaje, statusCode) => {
   return error;
 };
 
+const validarId = (id) => {
+  const idNumerico = Number(id);
+  if (!Number.isInteger(idNumerico) || idNumerico <= 0) throw crearError('ID de tarea inválido', 400);
+  return idNumerico;
+};
+
+const validarCliente = async (clienteId) => {
+  if (clienteId == null) return;
+  const cliente = await prisma.contacto.findFirst({ where: { id: clienteId, snActivo: true } });
+  if (!cliente) throw crearError('Cliente no encontrado o inactivo', 404);
+};
+
+/**
+ * Busca una tarea y verifica que el usuario pueda operar sobre ella:
+ * 404 si no existe, 403 si es de otro vendedor (un ADMIN accede a todas).
+ */
+const buscarTareaAccesible = async (id, usuarioId, esAdmin, accion) => {
+  const tarea = await prisma.tarea.findUnique({ where: { id: validarId(id) } });
+  if (!tarea) throw crearError('Tarea no encontrada', 404);
+  if (!esAdmin && tarea.usuarioId !== Number(usuarioId)) {
+    throw crearError(`No tiene permisos para ${accion} esta tarea`, 403);
+  }
+  return tarea;
+};
+
 /**
  * Lista las tareas. Un ADMIN ve todas; el resto de los perfiles solo las propias.
  * Ordena primero las pendientes y por vencimiento más próximo.
@@ -64,13 +89,13 @@ export const listarTareas = async (usuarioId, esAdmin = false, filtros = {}) => 
   });
 };
 
+export const obtenerTarea = async (id, usuarioId, esAdmin = false) => {
+  const tarea = await buscarTareaAccesible(id, usuarioId, esAdmin, 'ver');
+  return await prisma.tarea.findUnique({ where: { id: tarea.id }, include: includeTarea });
+};
+
 export const crearTarea = async (datos, usuarioId) => {
-  if (datos.clienteId) {
-    const cliente = await prisma.contacto.findFirst({
-      where: { id: datos.clienteId, snActivo: true },
-    });
-    if (!cliente) throw crearError('Cliente no encontrado o inactivo', 404);
-  }
+  await validarCliente(datos.clienteId);
 
   const tarea = await prisma.tarea.create({
     data: {
@@ -87,30 +112,33 @@ export const crearTarea = async (datos, usuarioId) => {
   return tarea;
 };
 
-export const cambiarEstadoTarea = async (id, estado, usuarioId, esAdmin = false) => {
-  const tarea = await prisma.tarea.findUnique({ where: { id: Number(id) } });
+export const actualizarTarea = async (id, datos, usuarioId, esAdmin = false) => {
+  const tarea = await buscarTareaAccesible(id, usuarioId, esAdmin, 'modificar');
+  if (Object.hasOwn(datos, 'clienteId')) await validarCliente(datos.clienteId);
 
-  if (!tarea) throw crearError('Tarea no encontrada', 404);
-  if (!esAdmin && tarea.usuarioId !== Number(usuarioId)) {
-    throw crearError('No tiene permisos para modificar esta tarea', 403);
-  }
+  const data = { ...datos };
+  if (data.fechaVencimiento) data.fechaVencimiento = new Date(data.fechaVencimiento);
 
   return await prisma.tarea.update({
-    where: { id: Number(id) },
+    where: { id: tarea.id },
+    data,
+    include: includeTarea,
+  });
+};
+
+export const cambiarEstadoTarea = async (id, estado, usuarioId, esAdmin = false) => {
+  const tarea = await buscarTareaAccesible(id, usuarioId, esAdmin, 'modificar');
+
+  return await prisma.tarea.update({
+    where: { id: tarea.id },
     data: { estado },
     include: includeTarea,
   });
 };
 
 export const eliminarTarea = async (id, usuarioId, esAdmin = false) => {
-  const tarea = await prisma.tarea.findUnique({ where: { id: Number(id) } });
-
-  if (!tarea) throw crearError('Tarea no encontrada', 404);
-  if (!esAdmin && tarea.usuarioId !== Number(usuarioId)) {
-    throw crearError('No tiene permisos para eliminar esta tarea', 403);
-  }
-
-  await prisma.tarea.delete({ where: { id: Number(id) } });
+  const tarea = await buscarTareaAccesible(id, usuarioId, esAdmin, 'eliminar');
+  await prisma.tarea.delete({ where: { id: tarea.id } });
 };
 
 /**

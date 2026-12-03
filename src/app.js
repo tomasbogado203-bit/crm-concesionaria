@@ -69,7 +69,8 @@ app.get('/', (req, res) => {
       'GET /facturas',
       'GET /test-drives',
       'GET /tasaciones',
-      'GET /tareas'
+      'GET /tareas',
+      'POST /tareas'
     ]
   });
 });

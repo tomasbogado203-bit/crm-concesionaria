@@ -198,6 +198,16 @@ export const swaggerSpec = {
           clienteId: { type: 'integer', nullable: true, example: 1 },
         },
       },
+      ActualizarTarea: {
+        type: 'object',
+        description: 'Enviar al menos un campo.',
+        properties: {
+          descripcion: { type: 'string', minLength: 3, maxLength: 255 },
+          fechaVencimiento: { type: 'string', format: 'date-time', example: '2026-12-10T12:00:00.000Z' },
+          clienteId: { type: 'integer', nullable: true },
+          estado: { type: 'string', enum: ['PENDIENTE', 'COMPLETADA'] },
+        },
+      },
       CambiarEstadoTarea: {
         type: 'object',
         required: ['estado'],
@@ -412,6 +422,19 @@ export const swaggerSpec = {
     },
     '/tareas/{id}': {
       parameters: [idParam],
+      get: {
+        tags: ['Tareas'],
+        summary: 'Obtener una tarea',
+        description: perfiles('ADMIN', 'VENDEDOR (solo las propias)'),
+        responses: respuestas(ok('Detalle de la tarea'), { 404: { description: 'Tarea no encontrada' } }),
+      },
+      patch: {
+        tags: ['Tareas'],
+        summary: 'Editar una tarea',
+        description: perfiles('ADMIN', 'VENDEDOR (solo las propias)'),
+        requestBody: body('ActualizarTarea'),
+        responses: respuestas(ok('Tarea actualizada'), { 404: { description: 'Tarea no encontrada' } }),
+      },
       delete: {
         tags: ['Tareas'],
         summary: 'Eliminar tarea',

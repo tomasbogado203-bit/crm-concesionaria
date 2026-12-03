@@ -55,6 +55,11 @@ describe('Pruebas de Integración de Endpoints y Seguridad (Supertest + Jest - C
       const res = await request(app).get('/vehiculos');
       expect(res.status).toBe(401);
     });
+
+    it('GET /tareas sin token debe rechazar con 401', async () => {
+      const res = await request(app).get('/tareas');
+      expect(res.status).toBe(401);
+    });
   });
 
   describe('3. Control de Acceso por Perfiles / RBAC Estricto (403)', () => {
