@@ -2,23 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../api';
 import {
   Receipt,
-  Plus,
-  Search,
   DollarSign,
-  CreditCard,
-  Building,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
   FileText,
   X,
-  ArrowRight,
   ShieldCheck,
   Ban,
   Printer,
   Download,
   QrCode,
-  Building2,
 } from 'lucide-react';
 import { exportToCSV } from '../utils/exportCsv';
 

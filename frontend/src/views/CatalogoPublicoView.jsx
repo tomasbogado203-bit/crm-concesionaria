@@ -8,27 +8,18 @@ import {
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
-  Filter,
   X,
   Phone,
   Clock,
-  ChevronRight,
-  SlidersHorizontal,
   LogIn,
   Scale,
-  Check,
   AlertCircle,
   RefreshCw,
   LayoutGrid,
   ListFilter,
   ArrowLeftRight,
-  Tag,
-  Gauge,
   Send,
-  User,
   BadgePercent,
-  ArrowUpRight,
-  BadgeCheck,
 } from 'lucide-react';
 import { SimuladorFinancieroModal } from '../components/SimuladorFinancieroModal';
 
@@ -65,7 +56,6 @@ export const CatalogoPublicoView = ({ onVolverLogin, usuarioLogueado, onVolverCR
   const [vehiculoDetalle, setVehiculoDetalle] = useState(null);
   const [vehiculoTestDrive, setVehiculoTestDrive] = useState(null);
   const [vehiculoPermuta, setVehiculoPermuta] = useState(null);
-  const [vehiculoConsulta, setVehiculoConsulta] = useState(null);
 
   // Estados de formularios y envío CRM
   const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
@@ -94,12 +84,6 @@ export const CatalogoPublicoView = ({ onVolverLogin, usuarioLogueado, onVolverCR
   });
 
   // Form Consulta Rápida
-  const [consultaForm, setConsultaForm] = useState({
-    nombre: '',
-    telefono: '',
-    email: '',
-    mensaje: '',
-  });
 
   const cargarCatalogo = async () => {
     try {
@@ -222,25 +206,6 @@ export const CatalogoPublicoView = ({ onVolverLogin, usuarioLogueado, onVolverCR
     }
   };
 
-  // Enviar Consulta Directa
-  const handleEnviarConsulta = async (e) => {
-    e.preventDefault();
-    if (!vehiculoConsulta) return;
-
-    const payload = {
-      tipo: 'CONSULTA',
-      vehiculoId: vehiculoConsulta.id,
-      nombre: consultaForm.nombre,
-      telefono: consultaForm.telefono,
-      email: consultaForm.email || undefined,
-      mensaje: consultaForm.mensaje || undefined,
-    };
-
-    const res = await registrarSolicitudEnCRM(payload);
-    if (res) {
-      // Confirmación
-    }
-  };
 
   // Abrir WhatsApp con código de solicitud
   const abrirWhatsAppConCodigo = (codigoReferencia, vehiculo, tipoSolicitud = 'Consulta') => {

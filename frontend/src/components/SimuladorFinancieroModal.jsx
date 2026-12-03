@@ -5,12 +5,8 @@ import {
   Printer,
   DollarSign,
   ShieldCheck,
-  Calendar,
   Car,
-  FileCheck,
   Info,
-  Shield,
-  Edit2,
 } from 'lucide-react';
 
 const LINEAS_CREDITO = {

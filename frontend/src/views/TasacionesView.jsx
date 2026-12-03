@@ -7,15 +7,11 @@ import {
   User,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   Clock,
   CheckSquare,
-  ShieldCheck,
   Search,
   DollarSign,
-  ArrowRight,
   Warehouse,
-  Gauge,
   X,
 } from 'lucide-react';
 

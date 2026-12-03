@@ -1,7 +1,23 @@
 import { ZodError } from 'zod';
 
+// Códigos de Prisma de "no hay conexión con la base" (servidor caído, credenciales, base inexistente)
+const CODIGOS_SIN_BASE = new Set(['P1000', 'P1001', 'P1002', 'P1003', 'P1017']);
+
+export const esErrorDeConexionBD = (err) =>
+  err?.name === 'PrismaClientInitializationError' ||
+  CODIGOS_SIN_BASE.has(err?.errorCode) ||
+  CODIGOS_SIN_BASE.has(err?.code);
+
 export const manejadorErrores = (err, req, res, next) => {
   const esProduccion = process.env.NODE_ENV === 'production';
+
+  // Base de datos caída: 503 con un mensaje que el usuario entienda, sin el detalle técnico de Prisma
+  if (esErrorDeConexionBD(err)) {
+    console.error('[DB] No hay conexión con la base de datos. ¿Está iniciado MySQL y es correcto DATABASE_URL?');
+    return res.status(503).json({
+      error: 'La base de datos no está disponible. Verificá que MySQL esté iniciado e intentá de nuevo.',
+    });
+  }
 
   // Solo loguear en desarrollo para no saturar los logs de prod
   if (!esProduccion) {

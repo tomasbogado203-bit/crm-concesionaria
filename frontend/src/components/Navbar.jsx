@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api';
 import {
-  Building2,
   Bell,
   Search,
   Calculator,
@@ -11,9 +10,6 @@ import {
   Target,
   Check,
   ArrowUpRight,
-  X,
-  Inbox,
-  User,
   LogOut,
   Car,
   Eye,

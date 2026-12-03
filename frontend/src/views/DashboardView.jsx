@@ -5,17 +5,13 @@ import {
   ArrowRight,
   BadgeDollarSign,
   BarChart3,
-  CalendarClock,
-  Car,
   CircleDollarSign,
   Clock3,
   Gauge,
   ShieldCheck,
-  TrendingDown,
   TrendingUp,
   Users,
   Warehouse,
-  Zap,
 } from 'lucide-react';
 
 const formatMoney = (value) =>
@@ -105,7 +101,6 @@ export const DashboardView = ({ onNavigate }) => {
     });
 
     const pipelineAbierto = oportunidades.filter((op) => !['GANADA', 'PERDIDA'].includes(op.etapa));
-    const oportunidadActivas = oportunidades.filter((op) => !['PERDIDA'].includes(op.etapa));
 
     const totalVentasMes = ventasm.reduce((sum, op) => sum + Number(op.montoEstimado || 0), 0);
     const totalVentasMesAnterior = ventasMesAnterior.reduce((sum, op) => sum + Number(op.montoEstimado || 0), 0);

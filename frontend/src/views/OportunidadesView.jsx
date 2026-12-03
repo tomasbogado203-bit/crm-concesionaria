@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../api';
 import {
-  Target,
   Plus,
   Car,
   User,
@@ -9,14 +8,10 @@ import {
   X,
   Lock,
   CheckCircle2,
-  AlertTriangle,
-  MoveRight,
   BadgeDollarSign,
   Printer,
-  Calendar,
   Clock,
   ShieldCheck,
-  FileText,
 } from 'lucide-react';
 
 const ETAPAS = [

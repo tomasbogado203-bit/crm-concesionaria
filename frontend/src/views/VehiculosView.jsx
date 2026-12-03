@@ -3,17 +3,10 @@ import { apiFetch } from '../api';
 import {
   Car,
   Plus,
-  Search,
-  Tag,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
   X,
   Download,
   Calculator,
   Eye,
-  Image as ImageIcon,
-  ExternalLink,
 } from 'lucide-react';
 import { exportToCSV } from '../utils/exportCsv';
 import { SimuladorFinancieroModal } from '../components/SimuladorFinancieroModal';
